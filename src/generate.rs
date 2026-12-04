@@ -973,7 +973,7 @@ impl Generator {
             } else if parts.len() == 1 {
                 out.push_str(&format!("{}){implements} {{\n", parts[0]));
             } else if parts.len() > 1 {
-                out.push_str(",\n");
+                out.push('\n');
                 for (i, part) in parts.iter().enumerate() {
                     out.push_str(indent);
                     out.push_str(part);
@@ -1225,6 +1225,7 @@ impl Generator {
                 out.push_str(&format!("{base}class {}{serial} {{\n", class.name));
             } else {
                 out.push_str(&format!("{base}class {}{serial}\n", class.name));
+                return;
             }
         } else {
             out.push_str(&format!("{base}data class {}(", class.name));
@@ -2026,6 +2027,63 @@ data class UserDto(
         let code = from_json(r#"{"a": 1}"#, "Item", &opts).unwrap();
         assert!(code.contains("public class Item implements Serializable"));
         assert!(code.contains("private static final long serialVersionUID = 1L;"));
+    }
+
+    #[test]
+    fn two_field_record_is_valid_java() {
+        let opts = Options { use_record: true, ..Options::default() };
+        let code = from_json(r#"{"id": 1, "name": "Alice"}"#, "Broken", &opts).unwrap();
+        assert!(code.contains("public record Broken(\n    int id,\n    String name\n) {"));
+        assert!(!code.contains("(,"));
+        assert_eq!(code.matches('{').count(), code.matches('}').count());
+        compile_java(&code, "Broken");
+    }
+
+    #[test]
+    fn kotlin_empty_objects_have_no_extra_brace() {
+        let opts = Options { language: Language::Kotlin, ..Options::default() };
+        let code = from_json("{}", "Empty", &opts).unwrap();
+        assert_eq!(code.trim(), "class Empty");
+
+        let code = from_json(r#"{"metadata": {}}"#, "Envelope", &opts).unwrap();
+        assert!(code.contains("data class Envelope(\n    val metadata: Metadata\n)"));
+        assert!(code.contains("class Metadata"));
+        assert_eq!(code.matches('{').count(), code.matches('}').count());
+    }
+
+    /// Compiles with the local `javac` when a Java 16+ toolchain is available;
+    /// machines without one skip the check.
+    fn compile_java(code: &str, name: &str) {
+        let Ok(version) = std::process::Command::new("javac").arg("-version").output() else {
+            return;
+        };
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&version.stdout),
+            String::from_utf8_lossy(&version.stderr)
+        );
+        let major = text
+            .split_whitespace()
+            .find_map(|part| part.split('.').next().and_then(|v| v.parse::<u32>().ok()));
+        if major.unwrap_or(0) < 16 {
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("pojo-json-javac-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join(format!("{name}.java"));
+        std::fs::write(&file, code).unwrap();
+        let output = std::process::Command::new("javac")
+            .args(["-proc:none", "-d"])
+            .arg(&dir)
+            .arg(&file)
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(
+            output.status.success(),
+            "javac rejected the generated record:\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 
     #[test]

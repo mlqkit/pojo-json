@@ -1,6 +1,6 @@
 id = "mlqk.pojo-json"
 name = "POJO JSON"
-version = "0.1.0"
+version = "0.1.1"
 description = "POJO ⇄ JSON 互转：右键把 Java/Kotlin 类导出为 JSON 或 JSON Schema；Alt+S 打开转换对话框，把 JSON / JSON Schema 生成 Java POJO 或 Kotlin data class，支持 Lombok、构造方法、Serializable、注释样式和项目目录选择。只读编辑器，不联网。"
 authors = ["码力全开工作室 <mlqkit@163.com>"]
 homepage = "https://github.com/mlqkit/pojo-json"
@@ -11,20 +11,10 @@ wasm = "dist/plugin.wasm"
 icon = "icons/pojo.svg"
 activation = ["on-command:copy-json"]
 
-change-notes = """0.1.0 — 首个版本
-· 在类中右键：复制为 JSON / 复制为 JSON Schema 到剪贴板
-· JSON / JSON Schema 反向生成 Java POJO 或 Kotlin data class，对话框可切换语言
-· 可开关注释：JSON Schema 的 description 生成 Javadoc / KDoc
-· 生成结果可插入当前编辑器，或按类名新建 .java / .kt 文件（目录可选，默认当前目录）
-· Lombok 注解改为多选：@Data、@Getter、@Setter、@Value、@NoArgsConstructor、@AllArgsConstructor、@Builder；Java record 也可选
-· 对话框支持中文 / English 切换（默认中文）；类名、语言、注释、Lombok、输出位置等选择会记住
-· `Alt+S` 打开转换对话框；默认输出为新建文件，目录从项目源码目录树中选择
-· 注释可选文档注释或单行注释；可选无参 / 全参构造（放在类体最上）与 Serializable
-· 识别 @JsonProperty / @JsonIgnore、嵌套类、枚举、泛型、集合与常用 java.time 类型
-· 按类名跨文件读取字段类型与父类，导出包含继承字段
-· JSON Schema 带上类与字段的 description；Map<String,Object> 为 additionalProperties: true
-· 设置页可配置语言、注释、包名、缩进、BigDecimal、Jackson 注解与嵌套类风格
-· 只读当前编辑器；插入需要 editor.write，拒绝时退回复制到剪贴板"""
+change-notes = """0.1.1 — 修复 record 与 Kotlin 空对象
+· Java record 多字段不再多出一个逗号，生成结果可直接编译
+· Kotlin 空对象/空嵌套对象不再多出一个右花括号
+· 补充对话框入口的回归测试；record 输出用 javac 做编译检查"""
 
 # editor.read：读取当前类源码。
 # clipboard：把生成结果复制到剪贴板。

@@ -948,6 +948,49 @@ public class UserDto {
     }
 
     #[test]
+    fn dialog_java_record_has_no_leading_comma() {
+        let host = MockHost::install();
+        host.set_setting("useRecord", "true");
+        let mut plugin = PojoJson;
+        plugin
+            .handle(
+                DIALOG_ID,
+                ViewEvent::Message(
+                    r#"{"op":"generate","input":"{\"id\":1,\"name\":\"Alice\"}","name":"Broken","kind":"json","language":"java","lombok":[]}"#
+                        .into(),
+                ),
+                &host.invocation(),
+            )
+            .unwrap();
+        let last = host.view_messages().pop().expect("reply");
+        let value: serde_json::Value = serde_json::from_str(&last.1).unwrap();
+        let code = value["code"].as_str().unwrap();
+        assert!(code.contains("public record Broken(\n    int id,\n    String name\n) {"));
+        assert!(!code.contains("(,"));
+    }
+
+    #[test]
+    fn dialog_kotlin_empty_objects_have_balanced_braces() {
+        let host = MockHost::install();
+        let mut plugin = PojoJson;
+        plugin
+            .handle(
+                DIALOG_ID,
+                ViewEvent::Message(
+                    r#"{"op":"generate","input":"{\"metadata\":{}}","name":"Envelope","kind":"json","language":"kotlin"}"#
+                        .into(),
+                ),
+                &host.invocation(),
+            )
+            .unwrap();
+        let last = host.view_messages().pop().expect("reply");
+        let value: serde_json::Value = serde_json::from_str(&last.1).unwrap();
+        let code = value["code"].as_str().unwrap();
+        assert!(code.contains("class Metadata"));
+        assert_eq!(code.matches('{').count(), code.matches('}').count());
+    }
+
+    #[test]
     fn dialog_remembers_the_users_choices() {
         let host = MockHost::install();
         let mut plugin = PojoJson;

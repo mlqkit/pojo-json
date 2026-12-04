@@ -4,6 +4,19 @@ OpenIDEA 插件：在 Java/Kotlin 类里右键，把类导出为 **JSON** 或 **
 也可以把 JSON / JSON Schema 反向生成 **Java POJO 或 Kotlin data class**，按需加上
 Lombok、Record、注释与 Jackson 注解。
 
+## 安装
+
+- 在 OpenIDEA 的 **设置 › 插件 › Marketplace** 搜索 **POJO JSON**（`mlqk.pojo-json`）
+- 或从 [Releases](https://github.com/mlqkit/pojo-json/releases) 下载 `.oiplugin`，
+  用 **设置 › 插件 › 从磁盘安装** 选择
+
+## 快速开始
+
+1. 在 Java/Kotlin 类中右键 → `POJO ⇄ JSON` → `Copy as JSON` / `Copy as JSON Schema`
+2. 按 `Alt+S` 打开转换对话框，粘贴 JSON 或 JSON Schema，选择语言、注释样式、Lombok
+3. 点「生成预览」，再点「写入新文件」或「插入编辑器」；新建文件默认在当前目录，
+   目录可从项目的源码目录树里选
+
 ## 功能
 
 - **类 → JSON**：编辑器右键 `POJO ⇄ JSON` ▸ `POJO: Copy as JSON`，按字段类型生成
@@ -100,8 +113,21 @@ Lombok、Record、注释与 Jackson 注解。
 ```sh
 cargo test
 openidea-plugin build
-openidea-plugin pack . --key ../keys/mlqk.key --publisher mlqk
+openidea-plugin pack . --key ../../keys/mlqk.key --publisher mlqk
 ```
 
 `plugin.toml` 在仓库根目录；SDK 是 `sdk/openidea-plugin` 的 vendored 副本，
 见 `NOTICE.md`。
+
+## 关于
+
+- 只读当前编辑器与项目源码；不联网、不执行程序、不读项目外文件。
+- 写文件只在用户点「写入新文件」时发生，且只创建目标文件；同名已存在时拒绝，
+  不会覆盖已有文件。
+- 对话框的选择（语言、类名、注释、Lombok、构造、序列化、目录等）保存在插件自己的
+  `storage` 里，不上传。
+
+## 许可证
+
+Apache-2.0，全文见 [LICENSE](LICENSE)。随仓库的 OpenIDEA SDK 来源见
+[NOTICE.md](NOTICE.md)。

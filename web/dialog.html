@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>JSON / JSON Schema → POJO</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    font: 13px/1.5 var(--openidea-font-ui, system-ui, -apple-system, "Segoe UI", sans-serif);
+    color: var(--openidea-fg);
+    background: var(--openidea-bg);
+  }
+  .bar {
+    flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; border-bottom: 1px solid var(--openidea-border);
+  }
+  .bar label { color: var(--openidea-fg-muted); white-space: nowrap; }
+  .bar input[type="text"] {
+    width: 150px; padding: 4px 8px; font: inherit; color: inherit;
+    background: var(--openidea-bg-input);
+    border: 1px solid var(--openidea-border); border-radius: 4px;
+  }
+  .bar select {
+    padding: 4px 6px; font: inherit; color: inherit;
+    background: var(--openidea-bg-input);
+    border: 1px solid var(--openidea-border); border-radius: 4px;
+  }
+  .bar input:focus, .bar select:focus {
+    outline: none; border-color: var(--openidea-focus-ring);
+    box-shadow: 0 0 0 1px var(--openidea-focus-ring);
+  }
+  .bar .check {
+    display: inline-flex; align-items: center; gap: 4px;
+    color: var(--openidea-fg-muted); white-space: nowrap; user-select: none;
+  }
+  .bar.annotations {
+    padding-top: 4px; padding-bottom: 6px; gap: 10px;
+    border-top: 0;
+  }
+  .bar.annotations .label {
+    color: var(--openidea-fg-muted); font-size: 11.5px; white-space: nowrap;
+  }
+  .bar.annotations .check { font-size: 11.5px; }
+  .bar.annotations .sep {
+    width: 1px; height: 16px; background: var(--openidea-border);
+  }
+  .dirWrap { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .dirWrap label { color: var(--openidea-fg-muted); white-space: nowrap; }
+  .dirButton {
+    max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    text-align: left;
+  }
+  .dirMenu {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 50;
+    width: 340px; max-height: 320px; overflow: auto; padding: 4px;
+    background: var(--openidea-bg-elevated);
+    border: 1px solid var(--openidea-border); border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  }
+  .dirMenu[hidden] { display: none; }
+  .dirRow {
+    display: flex; align-items: center; gap: 3px;
+    padding: 3px 6px; border-radius: 4px; cursor: pointer;
+    white-space: nowrap; font-size: 12px;
+  }
+  .dirRow:hover { background: var(--openidea-bg-hover); }
+  .dirRow.sel { background: var(--openidea-bg-selected); }
+  .dirToggle {
+    width: 16px; flex: none; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; cursor: pointer; text-align: center;
+  }
+  .dirToggle:hover { background: transparent; }
+  .dirName { overflow: hidden; text-overflow: ellipsis; }
+  .grow { flex: 1; min-width: 8px; }
+  button {
+    font: inherit; color: var(--openidea-fg); cursor: pointer;
+    padding: 4px 12px; border-radius: 4px;
+    border: 1px solid var(--openidea-border);
+    background: var(--openidea-bg-elevated);
+  }
+  button:hover:not(:disabled) { background: var(--openidea-bg-hover); }
+  button.primary {
+    border-color: transparent;
+    color: var(--openidea-fg-on-accent);
+    background: var(--openidea-accent);
+  }
+  button.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--openidea-accent) 86%, black);
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  .options {
+    flex: none; padding: 6px 12px; border-bottom: 1px solid var(--openidea-border);
+    color: var(--openidea-fg-muted); font-size: 11.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .main { flex: 1; display: flex; min-height: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; }
+  .pane.in { flex: 1 1 44%; border-right: 1px solid var(--openidea-border); }
+  .pane.out { flex: 1 1 56%; }
+  .pane > .head {
+    flex: none; padding: 6px 12px; color: var(--openidea-fg-muted);
+    font-size: 11.5px; border-bottom: 1px solid var(--openidea-border);
+  }
+  textarea, pre {
+    flex: 1; min-height: 0; margin: 0; padding: 10px 12px;
+    font: 12px/1.55 var(--openidea-font-mono, ui-monospace, monospace);
+    tab-size: 4;
+  }
+  textarea {
+    width: 100%; resize: none; color: inherit;
+    background: var(--openidea-bg); border: 0; outline: none;
+  }
+  textarea::placeholder { color: var(--openidea-fg-muted); }
+  pre {
+    overflow: auto; margin: 0; white-space: pre;
+    background: var(--openidea-bg);
+  }
+  .foot {
+    flex: none; display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-top: 1px solid var(--openidea-border);
+  }
+  #status { flex: 1; min-width: 0; color: var(--openidea-fg-muted); font-size: 11.5px; }
+  #status.err { color: var(--openidea-danger); }
+  #status.ok { color: var(--openidea-success); }
+  .hint { color: var(--openidea-fg-muted); font-size: 11px; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <label id="nameLabel" for="name">类名</label>
+    <input id="name" type="text" spellcheck="false" autocomplete="off">
+    <label id="kindLabel" for="kind">输入</label>
+    <select id="kind">
+      <option value="auto">自动识别</option>
+      <option value="json">JSON</option>
+      <option value="schema">JSON Schema</option>
+    </select>
+    <label id="languageLabel" for="language">语言</label>
+    <select id="language">
+      <option value="java">Java</option>
+      <option value="kotlin">Kotlin</option>
+    </select>
+    <label class="check"><input id="comments" type="checkbox" checked><span id="commentsLabel">注释</span></label>
+    <select id="commentStyle">
+      <option value="javadoc">文档注释</option>
+      <option value="line">单行注释</option>
+    </select>
+    <label id="outputLabel" for="output">输出</label>
+    <select id="output">
+      <option value="current">当前编辑器</option>
+      <option value="file" selected>新建文件</option>
+    </select>
+    <span class="grow"></span>
+    <select id="uiLang" title="界面语言 / UI language">
+      <option value="zh">中文</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+  <div class="bar annotations">
+    <span class="label" id="lombokLabel">Lombok</span>
+    <label class="check"><input type="checkbox" data-anno="data" checked>@Data</label>
+    <label class="check"><input type="checkbox" data-anno="getter">@Getter</label>
+    <label class="check"><input type="checkbox" data-anno="setter">@Setter</label>
+    <label class="check"><input type="checkbox" data-anno="value">@Value</label>
+    <label class="check"><input type="checkbox" data-anno="noargs">@NoArgsConstructor</label>
+    <label class="check"><input type="checkbox" data-anno="allargs">@AllArgsConstructor</label>
+    <label class="check"><input type="checkbox" data-anno="builder">@Builder</label>
+  </div>
+  <div class="bar annotations">
+    <span class="label" id="ctorLabel">构造</span>
+    <label class="check"><input type="checkbox" data-ctor="noargs" checked><span data-i18n="ctorNoArgs">无参构造</span></label>
+    <label class="check"><input type="checkbox" data-ctor="allargs" checked><span data-i18n="ctorAllArgs">全参构造</span></label>
+    <label class="check"><input type="checkbox" data-serial><span data-i18n="serializable">序列化</span></label>
+    <span class="grow"></span>
+    <span class="dirWrap" id="dirWrap">
+      <label id="directoryLabel" for="dirButton">目录</label>
+      <button type="button" id="dirButton" class="dirButton">当前目录</button>
+      <input type="hidden" id="directory">
+      <div class="dirMenu" id="dirMenu" hidden></div>
+    </span>
+    <span class="hint" id="shortcut">Ctrl+Enter 生成</span>
+  </div>
+  <div class="options" id="options"></div>
+  <div class="main">
+    <div class="pane in">
+      <div class="head" id="inputHead">粘贴 JSON 或 JSON Schema</div>
+      <textarea id="input" spellcheck="false" autocomplete="off"></textarea>
+    </div>
+    <div class="pane out">
+      <div class="head" id="outputHead">生成的代码</div>
+      <pre id="preview"></pre>
+    </div>
+  </div>
+  <div class="foot">
+    <span id="status"></span>
+    <button id="paste" title="">从剪贴板粘贴</button>
+    <button id="generate" class="primary">生成预览</button>
+    <button id="insert" disabled>插入编辑器</button>
+    <button id="copy" disabled>复制到剪贴板</button>
+  </div>
+
+<script>
+"use strict";
+
+const STRINGS = {
+  zh: {
+    name: "类名",
+    kind: "输入",
+    language: "语言",
+    commentsLabel: "注释",
+    docComment: "文档",
+    lineComment: "单行",
+    ctorLabel: "构造",
+    ctorNoArgs: "无参构造",
+    ctorAllArgs: "全参构造",
+    serializable: "序列化",
+    directoryLabel: "目录",
+    currentDir: "当前目录",
+    directoryPlaceholder: "",
+    lombokLabel: "Lombok",
+    outputLabel: "输出",
+    uiLabel: "界面",
+    currentEditor: "当前编辑器",
+    newFile: "新建文件",
+    createFile: "写入新文件",
+    noneOption: "无",
+    auto: "自动识别",
+    json: "JSON",
+    schema: "JSON Schema",
+    shortcut: "Ctrl+Enter 生成",
+    inputHead: "粘贴 JSON 或 JSON Schema",
+    outputHead: "生成的代码",
+    paste: "从剪贴板粘贴",
+    generate: "生成预览",
+    insert: "插入编辑器",
+    copy: "复制到剪贴板",
+    empty: "请先粘贴 JSON 或 JSON Schema",
+    generating: "正在生成…",
+    loading: "正在读取设置…",
+    pasteFailed: "无法读取剪贴板，请手动粘贴",
+    copyFailed: "复制失败",
+    options: "Record: {record} · 包名: {pkg} · 缩进: {indent} · BigDecimal: {big} · 嵌套类: {nested}",
+    none: "（空）",
+    on: "是",
+    off: "否",
+  },
+  en: {
+    name: "Class name",
+    kind: "Input",
+    language: "Language",
+    commentsLabel: "Comments",
+    docComment: "Doc",
+    lineComment: "Line",
+    ctorLabel: "Constructors",
+    ctorNoArgs: "No-arg ctor",
+    ctorAllArgs: "All-args ctor",
+    serializable: "Serializable",
+    directoryLabel: "Directory",
+    currentDir: "Current directory",
+    directoryPlaceholder: "",
+    lombokLabel: "Lombok",
+    outputLabel: "Output",
+    uiLabel: "UI",
+    currentEditor: "Current editor",
+    newFile: "New file",
+    createFile: "Write new file",
+    noneOption: "None",
+    auto: "Auto detect",
+    json: "JSON",
+    schema: "JSON Schema",
+    shortcut: "Ctrl+Enter to generate",
+    inputHead: "Paste JSON or JSON Schema",
+    outputHead: "Generated code",
+    paste: "Paste from clipboard",
+    generate: "Generate",
+    insert: "Insert into editor",
+    copy: "Copy to clipboard",
+    empty: "Paste JSON or JSON Schema first",
+    generating: "Generating…",
+    loading: "Reading settings…",
+    pasteFailed: "Cannot read the clipboard; paste manually",
+    copyFailed: "Copy failed",
+    options: "Record: {record} · Package: {pkg} · Indent: {indent} · BigDecimal: {big} · Nested: {nested}",
+    none: "(empty)",
+    on: "yes",
+    off: "no",
+  },
+};
+
+function pickLocale(tag) {
+  return String(tag || navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+let locale = pickLocale();
+let S = STRINGS[locale];
+
+const $ = (id) => document.getElementById(id);
+const input = $("input");
+const name = $("name");
+const kind = $("kind");
+const language = $("language");
+const commentsBox = $("comments");
+const output = $("output");
+const uiLang = $("uiLang");
+const commentStyle = $("commentStyle");
+const annoBoxes = [...document.querySelectorAll("input[data-anno]")];
+const ctorBoxes = [...document.querySelectorAll("input[data-ctor]")];
+const serialBox = document.querySelector("input[data-serial]");
+const dirWrap = $("dirWrap");
+const directory = $("directory");
+const dirButton = $("dirButton");
+const dirMenu = $("dirMenu");
+let dirRoot = null;
+let dirCurrent = "";
+let dirAllPaths = new Set();
+let dirExpanded = new Set();
+let lastSettings = null;
+const preview = $("preview");
+const status = $("status");
+const insertBtn = $("insert");
+const copyBtn = $("copy");
+let code = "";
+let rootName = "";
+
+function send(message) {
+  try {
+    if (window.openidea && window.openidea.postMessage) {
+      window.openidea.postMessage(JSON.stringify(message));
+    }
+  } catch (_) { /* the frame is going away */ }
+}
+
+function applyLabels() {
+  document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+  $("nameLabel").textContent = S.name;
+  $("kindLabel").textContent = S.kind;
+  $("languageLabel").textContent = S.language;
+  $("commentsLabel").textContent = S.commentsLabel;
+  $("lombokLabel").textContent = S.lombokLabel;
+  $("outputLabel").textContent = S.outputLabel;
+  $("ctorLabel").textContent = S.ctorLabel;
+  commentStyle.options[0].text = S.docComment;
+  commentStyle.options[1].text = S.lineComment;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = S[el.dataset.i18n] || el.textContent;
+  });
+  $("directoryLabel").textContent = S.directoryLabel;
+  output.options[0].text = S.currentEditor;
+  output.options[1].text = S.newFile;
+  syncOutput();
+  $("shortcut").textContent = S.shortcut;
+  $("inputHead").textContent = S.inputHead;
+  $("outputHead").textContent = S.outputHead;
+  $("generate").textContent = S.generate;
+  $("paste").textContent = S.paste;
+  copyBtn.textContent = S.copy;
+  kind.options[0].text = S.auto;
+  kind.options[1].text = S.json;
+  kind.options[2].text = S.schema;
+  input.placeholder = S.inputHead;
+}
+
+function setStatus(text, level) {
+  status.textContent = text || "";
+  status.className = level || "";
+}
+
+function showCode(text) {
+  code = text || "";
+  preview.textContent = code;
+  insertBtn.disabled = !code;
+  copyBtn.disabled = !code;
+}
+
+function fmt(text, values) {
+  return text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "");
+}
+
+function showOptions(settings) {
+  const template = S.options;
+  $("options").textContent = fmt(template, {
+    record: settings.useRecord ? S.on : S.off,
+    pkg: settings.packageName || S.none,
+    indent: String(settings.indent ?? 4),
+    big: settings.bigDecimal ? S.on : S.off,
+    nested: settings.nested ? S.on : S.off,
+  });
+}
+
+function syncOptions() {
+  // Lombok and explicit constructors have no meaning for Kotlin data classes.
+  const kotlin = language.value === "kotlin";
+  annoBoxes.forEach((box) => { box.disabled = kotlin; });
+  ctorBoxes.forEach((box) => { box.disabled = kotlin; });
+}
+
+function syncOutput() {
+  insertBtn.textContent = output.value === "file" ? S.createFile : S.insert;
+  dirWrap.style.display = output.value === "file" ? "" : "none";
+}
+
+function esc(text) {
+  return String(text).replace(/[&<>"]/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function buildDirTree(dirs) {
+  const root = { name: "", path: "", children: new Map() };
+  dirAllPaths = new Set();
+  for (const dir of dirs) {
+    let node = root;
+    let path = "";
+    for (const part of String(dir).split("/").filter(Boolean)) {
+      path = path ? `${path}/${part}` : part;
+      if (!node.children.has(part)) {
+        node.children.set(part, { name: part, path, children: new Map() });
+      }
+      node = node.children.get(part);
+      dirAllPaths.add(path);
+    }
+  }
+  dirRoot = root;
+}
+
+function dirNodeHtml(node, depth, selected) {
+  const kids = [...node.children.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const hasKids = kids.length > 0;
+  const isOpen = dirExpanded.has(node.path)
+    || (selected && (selected === node.path || selected.startsWith(node.path + "/")));
+  let html = `<div class="dirRow${node.path === selected ? " sel" : ""}" data-path="${esc(node.path)}">`
+    + `<span style="width:${depth * 14}px;flex:none"></span>`
+    + (hasKids
+      ? `<button type="button" class="dirToggle" data-toggle="${esc(node.path)}">${isOpen ? "▾" : "▸"}</button>`
+      : `<span class="dirToggle"></span>`)
+    + `<span class="dirName">${esc(node.name)}</span></div>`;
+  if (hasKids && isOpen) {
+    html += kids.map((kid) => dirNodeHtml(kid, depth + 1, selected)).join("");
+  }
+  return html;
+}
+
+function renderDirMenu(selected) {
+  if (!dirRoot) { dirMenu.innerHTML = ""; return; }
+  const currentLabel = dirCurrent ? `${S.currentDir} (${dirCurrent})` : S.currentDir;
+  let html = `<div class="dirRow${selected === "" ? " sel" : ""}" data-path="">`
+    + `<span style="width:0;flex:none"></span><span class="dirToggle"></span>`
+    + `<span class="dirName">${esc(currentLabel)}</span></div>`;
+  html += [...dirRoot.children.values()]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((node) => dirNodeHtml(node, 0, selected))
+    .join("");
+  dirMenu.innerHTML = html;
+}
+
+function updateDirButton() {
+  dirButton.textContent = directory.value
+    ? directory.value
+    : (dirCurrent ? `${S.currentDir} (${dirCurrent})` : S.currentDir);
+  dirButton.title = dirButton.textContent;
+}
+
+function populateDirectories(settings, wanted) {
+  const dirs = Array.isArray(settings.projectDirectories) ? settings.projectDirectories : [];
+  dirCurrent = settings.currentDirectory || "";
+  buildDirTree(dirs);
+  let selected = typeof wanted === "string" ? wanted : "";
+  if (selected !== "" && !dirAllPaths.has(selected)) selected = "";
+  directory.value = selected;
+  dirExpanded = new Set();
+  updateDirButton();
+  renderDirMenu(selected);
+  dirMenu.hidden = true;
+}
+
+function currentPrefs() {
+  return {
+    uiLang: locale,
+    className: name.value,
+    kind: kind.value,
+    language: language.value,
+    comments: commentsBox.checked,
+    commentStyle: commentStyle.value,
+    lombok: annoBoxes.filter((box) => box.checked).map((box) => box.dataset.anno),
+    output: output.value,
+    directory: directory.value,
+    ctorNoArgs: document.querySelector('input[data-ctor="noargs"]').checked,
+    ctorAllArgs: document.querySelector('input[data-ctor="allargs"]').checked,
+    serializable: serialBox.checked,
+  };
+}
+
+let prefsTimer = null;
+function savePrefs() {
+  send({ op: "prefs", lang: locale, prefs: currentPrefs() });
+}
+function savePrefsSoon() {
+  clearTimeout(prefsTimer);
+  prefsTimer = setTimeout(savePrefs, 250);
+}
+
+function generate() {
+  if (!input.value.trim()) {
+    setStatus(S.empty, "err");
+    input.focus();
+    return;
+  }
+  setStatus(S.generating);
+  savePrefs();
+  send({
+    op: "generate",
+    input: input.value,
+    name: name.value,
+    kind: kind.value,
+    language: language.value,
+    comments: commentsBox.checked,
+    commentStyle: commentStyle.value,
+    lombok: annoBoxes.filter((box) => box.checked).map((box) => box.dataset.anno),
+    ctorNoArgs: document.querySelector('input[data-ctor="noargs"]').checked,
+    ctorAllArgs: document.querySelector('input[data-ctor="allargs"]').checked,
+    serializable: serialBox.checked,
+    lang: locale,
+  });
+}
+
+function insert() {
+  if (!code) return;
+  savePrefs();
+  send({
+    op: "insert",
+    code,
+    target: output.value,
+    name: rootName || name.value,
+    language: language.value,
+    directory: directory.value,
+    lang: locale,
+  });
+}
+
+function copy() {
+  if (!code) return;
+  send({ op: "copy", code });
+}
+
+async function paste() {
+  try {
+    const text = await navigator.clipboard.readText();
+    input.value = text;
+    input.focus();
+    setStatus("");
+  } catch (_) {
+    setStatus(S.pasteFailed, "err");
+    input.focus();
+  }
+}
+
+function onMessage(text) {
+  let message;
+  try { message = JSON.parse(text); } catch (_) { return; }
+  switch (message.type) {
+    case "settings": {
+      lastSettings = message;
+      const prefs = message.prefs || {};
+      locale = prefs.uiLang === "zh" || prefs.uiLang === "en"
+        ? prefs.uiLang
+        : (message.uiLanguage === "en" ? "en" : "zh");
+      S = STRINGS[locale];
+      applyLabels();
+      uiLang.value = locale;
+      if (["auto", "json", "schema"].includes(prefs.kind)) kind.value = prefs.kind;
+      if (prefs.className) name.value = prefs.className;
+      else if (!name.value && message.suggestedName) name.value = message.suggestedName;
+      if (prefs.language === "java" || prefs.language === "kotlin") language.value = prefs.language;
+      else if (message.language === "java" || message.language === "kotlin") language.value = message.language;
+      commentsBox.checked = typeof prefs.comments === "boolean"
+        ? prefs.comments
+        : message.comments !== false;
+      const settingKeys = {
+        data: "lombokData",
+        getter: "lombokGetter",
+        setter: "lombokSetter",
+        value: "lombokValue",
+        noargs: "lombokNoArgs",
+        allargs: "lombokAllArgs",
+        builder: "lombokBuilder",
+      };
+      const savedLombok = Array.isArray(prefs.lombok) ? prefs.lombok : null;
+      for (const box of annoBoxes) {
+        box.checked = savedLombok
+          ? savedLombok.includes(box.dataset.anno)
+          : message[settingKeys[box.dataset.anno]] === true;
+      }
+      if (["javadoc", "line"].includes(prefs.commentStyle)) commentStyle.value = prefs.commentStyle;
+      else commentStyle.value = message.commentStyle === "line" ? "line" : "javadoc";
+      populateDirectories(
+        message,
+        typeof prefs.directory === "string" ? prefs.directory : (message.outputDirectory || "")
+      );
+      document.querySelector('input[data-ctor="noargs"]').checked =
+        typeof prefs.ctorNoArgs === "boolean" ? prefs.ctorNoArgs : message.ctorNoArgs !== false;
+      document.querySelector('input[data-ctor="allargs"]').checked =
+        typeof prefs.ctorAllArgs === "boolean" ? prefs.ctorAllArgs : message.ctorAllArgs !== false;
+      serialBox.checked = typeof prefs.serializable === "boolean"
+        ? prefs.serializable
+        : message.serializable === true;
+      output.value = prefs.output === "current" || prefs.output === "file" ? prefs.output : "file";
+      showOptions(message);
+      syncOptions();
+      syncOutput();
+      setStatus("");
+      break;
+    }
+    case "result":
+      showCode(message.code);
+      rootName = message.root || name.value;
+      setStatus("");
+      break;
+    case "error":
+      setStatus(message.message, "err");
+      break;
+    case "done":
+      setStatus(message.message || "", "ok");
+      break;
+    default:
+      break;
+  }
+}
+
+if (window.openidea && window.openidea.onMessage) window.openidea.onMessage(onMessage);
+
+$("generate").addEventListener("click", generate);
+$("paste").addEventListener("click", paste);
+language.addEventListener("change", () => { syncOptions(); savePrefs(); });
+output.addEventListener("change", () => { syncOutput(); savePrefs(); });
+kind.addEventListener("change", savePrefs);
+commentsBox.addEventListener("change", savePrefs);
+commentStyle.addEventListener("change", savePrefs);
+serialBox.addEventListener("change", savePrefs);
+dirButton.addEventListener("click", (event) => {
+  event.stopPropagation();
+  dirMenu.hidden = !dirMenu.hidden;
+  if (!dirMenu.hidden) renderDirMenu(directory.value);
+});
+dirMenu.addEventListener("click", (event) => {
+  const toggle = event.target.closest("[data-toggle]");
+  if (toggle) {
+    event.stopPropagation();
+    const path = toggle.dataset.toggle;
+    if (dirExpanded.has(path)) dirExpanded.delete(path);
+    else dirExpanded.add(path);
+    renderDirMenu(directory.value);
+    return;
+  }
+  const row = event.target.closest(".dirRow");
+  if (!row) return;
+  directory.value = row.dataset.path || "";
+  updateDirButton();
+  dirMenu.hidden = true;
+  savePrefs();
+});
+document.addEventListener("click", (event) => {
+  if (!dirWrap.contains(event.target)) dirMenu.hidden = true;
+});
+name.addEventListener("input", savePrefsSoon);
+for (const box of annoBoxes) box.addEventListener("change", savePrefs);
+for (const box of ctorBoxes) box.addEventListener("change", savePrefs);
+uiLang.addEventListener("change", () => {
+  locale = uiLang.value === "en" ? "en" : "zh";
+  S = STRINGS[locale];
+  applyLabels();
+  if (lastSettings) {
+    populateDirectories(lastSettings, directory.value);
+    showOptions(lastSettings);
+  }
+  updateDirButton();
+  renderDirMenu(directory.value);
+  syncOutput();
+  savePrefs();
+});
+insertBtn.addEventListener("click", insert);
+copyBtn.addEventListener("click", copy);
+
+input.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    event.preventDefault();
+    generate();
+  }
+});
+name.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    generate();
+  }
+});
+
+applyLabels();
+setStatus(S.loading);
+send({ op: "hello" });
+</script>
+</body>
+</html>

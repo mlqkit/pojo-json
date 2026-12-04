@@ -1,0 +1,93 @@
+id = "mlqk.pojo-json"
+name = "POJO JSON"
+version = "0.1.0"
+description = "POJO ⇄ JSON 互转：右键把 Java/Kotlin 类导出为 JSON 或 JSON Schema；Alt+S 打开转换对话框，把 JSON / JSON Schema 生成 Java POJO 或 Kotlin data class，支持 Lombok、构造方法、Serializable、注释样式和项目目录选择。只读编辑器，不联网。"
+authors = ["码力全开工作室 <mlqkit@163.com>"]
+homepage = "https://github.com/mlqkit/pojo-json"
+license = "Apache-2.0"
+categories = ["tools", "frameworks"]
+engines.openidea = "^1.19"
+wasm = "dist/plugin.wasm"
+icon = "icons/pojo.svg"
+activation = ["on-command:copy-json"]
+
+change-notes = """0.1.0 — 首个版本
+· 在类中右键：复制为 JSON / 复制为 JSON Schema 到剪贴板
+· JSON / JSON Schema 反向生成 Java POJO 或 Kotlin data class，对话框可切换语言
+· 可开关注释：JSON Schema 的 description 生成 Javadoc / KDoc
+· 生成结果可插入当前编辑器，或按类名新建 .java / .kt 文件（目录可选，默认当前目录）
+· Lombok 注解改为多选：@Data、@Getter、@Setter、@Value、@NoArgsConstructor、@AllArgsConstructor、@Builder；Java record 也可选
+· 对话框支持中文 / English 切换（默认中文）；类名、语言、注释、Lombok、输出位置等选择会记住
+· `Alt+S` 打开转换对话框；默认输出为新建文件，目录从项目源码目录树中选择
+· 注释可选文档注释或单行注释；可选无参 / 全参构造（放在类体最上）与 Serializable
+· 识别 @JsonProperty / @JsonIgnore、嵌套类、枚举、泛型、集合与常用 java.time 类型
+· 按类名跨文件读取字段类型与父类，导出包含继承字段
+· JSON Schema 带上类与字段的 description；Map<String,Object> 为 additionalProperties: true
+· 设置页可配置语言、注释、包名、缩进、BigDecimal、Jackson 注解与嵌套类风格
+· 只读当前编辑器；插入需要 editor.write，拒绝时退回复制到剪贴板"""
+
+# editor.read：读取当前类源码。
+# clipboard：把生成结果复制到剪贴板。
+# editor.write（可选）：把生成的 POJO 插入当前编辑器；拒绝后改为复制。
+# project.write（可选）：只在用户选择「新建文件」时，按类名在同目录创建一个文件；
+#   拒绝时改为复制。不会改写已有文件（同名已存在直接报错）。
+# storage：记住对话框里的选择（界面语言、类名、输入类型、目标语言、注释、Lombok、输出位置）。
+# 不申请网络、进程或项目外的文件访问 —— 插件不联网。
+[capabilities]
+required = ["editor.read", "clipboard", "project.read", "storage"]
+optional = ["editor.write", "project.write"]
+
+[contributes.settings]
+title = "POJO JSON"
+schema = "settings.schema.json"
+
+[[contributes.commands]]
+id = "copy-json"
+title = "POJO: Copy as JSON"
+category = "POJO JSON"
+
+[[contributes.commands]]
+id = "copy-schema"
+title = "POJO: Copy as JSON Schema"
+category = "POJO JSON"
+
+[[contributes.commands]]
+id = "convert"
+title = "POJO: JSON / JSON Schema to POJO…"
+category = "POJO JSON"
+
+[[contributes.commands]]
+id = "settings"
+title = "POJO: Open Settings"
+category = "POJO JSON"
+
+# 在编辑器右键菜单里收成一个子菜单。
+[[contributes.menus]]
+menu = "editor.context"
+submenu = "POJO ⇄ JSON"
+command = "copy-json"
+
+[[contributes.menus]]
+menu = "editor.context"
+submenu = "POJO ⇄ JSON"
+command = "copy-schema"
+
+[[contributes.menus]]
+menu = "editor.context"
+submenu = "POJO ⇄ JSON"
+command = "convert"
+
+[[contributes.keymaps]]
+command = "convert"
+key = "Alt+S"
+
+[[contributes.menus]]
+menu = "tools"
+command = "convert"
+
+[[contributes.dialogs]]
+id = "convert"
+title = "JSON / JSON Schema → POJO"
+web = "web/dialog.html"
+width = 880
+height = 700

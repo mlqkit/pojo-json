@@ -1,0 +1,5 @@
+/target
+sdk/openidea-plugin/target
+/dist
+*.key
+*.oiplugin

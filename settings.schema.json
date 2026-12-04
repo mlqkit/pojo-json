@@ -1,0 +1,137 @@
+{
+  "properties": {
+    "language": {
+      "type": "string",
+      "title": "Target language",
+      "description": "Java classes, or Kotlin data classes.",
+      "enum": ["java", "kotlin"],
+      "default": "java"
+    },
+    "uiLanguage": {
+      "type": "string",
+      "title": "Dialog language",
+      "description": "The conversion dialog's own language; it can also be switched in the dialog.",
+      "enum": ["zh", "en"],
+      "default": "zh"
+    },
+    "commentStyle": {
+      "type": "string",
+      "title": "Comment style",
+      "description": "Document comments (/** */) or single-line comments (//).",
+      "enum": ["javadoc", "line"],
+      "default": "javadoc"
+    },
+    "outputDirectory": {
+      "type": "string",
+      "title": "New file directory",
+      "description": "Default directory for new files; the dialog offers the project's existing source directories and starts at the current file's directory.",
+      "default": ""
+    },
+    "ctorNoArgs": {
+      "type": "boolean",
+      "title": "No-argument constructor",
+      "group": "Constructors",
+      "description": "Java only; skipped when Lombok's @NoArgsConstructor is selected.",
+      "default": true
+    },
+    "ctorAllArgs": {
+      "type": "boolean",
+      "title": "All-arguments constructor",
+      "group": "Constructors",
+      "description": "Java only; skipped when Lombok's @AllArgsConstructor is selected.",
+      "default": true
+    },
+    "serializable": {
+      "type": "boolean",
+      "title": "implements Serializable",
+      "description": "Java: implements Serializable and adds serialVersionUID; Kotlin: : java.io.Serializable.",
+      "default": false
+    },
+    "comments": {
+      "type": "boolean",
+      "title": "Generate comments",
+      "description": "Use JSON Schema descriptions as Javadoc / KDoc.",
+      "default": true
+    },
+    "lombokData": {
+      "type": "boolean",
+      "title": "@Data",
+      "group": "Lombok",
+      "description": "Any combination is generated; with none selected, plain getters and setters are written.",
+      "default": true
+    },
+    "lombokGetter": {
+      "type": "boolean",
+      "title": "@Getter",
+      "group": "Lombok",
+      "default": false
+    },
+    "lombokSetter": {
+      "type": "boolean",
+      "title": "@Setter",
+      "group": "Lombok",
+      "default": false
+    },
+    "lombokValue": {
+      "type": "boolean",
+      "title": "@Value",
+      "group": "Lombok",
+      "description": "Makes generated fields private final.",
+      "default": false
+    },
+    "lombokNoArgs": {
+      "type": "boolean",
+      "title": "@NoArgsConstructor",
+      "group": "Lombok",
+      "default": false
+    },
+    "lombokAllArgs": {
+      "type": "boolean",
+      "title": "@AllArgsConstructor",
+      "group": "Lombok",
+      "default": false
+    },
+    "lombokBuilder": {
+      "type": "boolean",
+      "title": "@Builder",
+      "group": "Lombok",
+      "default": false
+    },
+    "useRecord": {
+      "type": "boolean",
+      "title": "Generate Java records",
+      "description": "Java 16+ records instead of classes; Lombok is not applied.",
+      "default": false
+    },
+    "packageName": {
+      "type": "string",
+      "title": "Package name",
+      "description": "Package declaration for generated POJOs. Empty: no package line.",
+      "default": ""
+    },
+    "indent": {
+      "type": "integer",
+      "title": "Indent width",
+      "description": "Spaces per level (1–8).",
+      "default": 4
+    },
+    "bigDecimal": {
+      "type": "boolean",
+      "title": "Use BigDecimal for decimals",
+      "description": "Otherwise decimal numbers become double.",
+      "default": true
+    },
+    "jsonProperty": {
+      "type": "boolean",
+      "title": "Add @JsonProperty",
+      "description": "Annotate fields whose JSON name differs from the Java field name.",
+      "default": true
+    },
+    "nested": {
+      "type": "boolean",
+      "title": "Nested classes",
+      "description": "Generate related classes as static nested classes in one file.",
+      "default": true
+    }
+  }
+}
